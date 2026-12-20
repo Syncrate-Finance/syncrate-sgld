@@ -125,7 +125,7 @@ contract SyncrateEngine is
     // GUARDRAILS & ADMINISTRATION
     // =========================================================================
 
-    function updateReserveCap(uint256 newReserveCap) external onlyRole(RESERVE_MANAGER_ROLE) {
+    function updateReserveCap(uint256 newReserveCap) external virtual onlyRole(RESERVE_MANAGER_ROLE) {
         reserveCap = newReserveCap;
     }
 
@@ -277,7 +277,7 @@ contract SyncrateEngine is
         }
     }
 
-    function processQueue(uint256 maxIterations) external whenNotPaused {
+    function processQueue(uint256 maxIterations) external virtual whenNotPaused {
         uint256 totalQueueLength = redemptionQueue.length;
         if (nextQueueIndex >= totalQueueLength) revert SyncrateEngine__QueueEmpty();
 
