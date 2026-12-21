@@ -6,17 +6,16 @@ import {SGLDTermBonus} from "../src/SGLDTermBonus.sol";
 /// @notice Standalone distributor deployment; no funding, activation or old-contract role changes.
 contract DeploySGLDTermBonus is Script {
     address public constant ADMIN = 0x9C8671eC3e032BbDb0A9B7577468763dc553DA40;
-    address public constant TREASURY = 0x42f0E74872c77939422f3c6cEb9D62984BaE5b69;
+    address public constant BONUS_FUNDER = 0x6B29377777593010940020f64a7ba0DF80dA29F0;
 
     function run() external returns (SGLDTermBonus bonus) {
         require(block.chainid == 8453 && msg.sender == ADMIN, "Unexpected network or deployer");
-        require(TREASURY.code.length != 0, "Treasury Safe missing");
         vm.startBroadcast(ADMIN);
-        bonus = new SGLDTermBonus(ADMIN, TREASURY, ADMIN);
+        bonus = new SGLDTermBonus(ADMIN, BONUS_FUNDER, ADMIN);
         vm.stopBroadcast();
         require(bonus.paused() && bonus.rewardReserve() == 0, "Deployment must remain paused and empty");
         require(
-            bonus.defaultAdmin() == ADMIN && bonus.hasRole(bonus.FUNDER_ROLE(), TREASURY)
+            bonus.defaultAdmin() == ADMIN && bonus.hasRole(bonus.FUNDER_ROLE(), BONUS_FUNDER)
                 && bonus.hasRole(bonus.PAUSER_ROLE(), ADMIN),
             "Unexpected deployment roles"
         );

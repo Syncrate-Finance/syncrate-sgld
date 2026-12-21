@@ -106,6 +106,50 @@ contract SGLDTermBonusTest is Test {
         bonus.fundEpoch(id, 1);
     }
 
+    function testSelectedWalletFundsBonusWithoutAdminOrTreasuryFundingAuthority() public {
+        address funder = 0x6B29377777593010940020f64a7ba0DF80dA29F0;
+        address treasury = 0x42f0E74872c77939422f3c6cEb9D62984BaE5b69;
+        // Delegated EOAs may have code; funding authorization is the selected address's role.
+        vm.etch(funder, hex"ef010063c0c19a282a1b52b07dd5a65b58948a07dae32b");
+        bonus = new SGLDTermBonus(ADMIN, funder, ADMIN);
+        assertTrue(bonus.paused());
+        assertTrue(bonus.hasRole(bonus.FUNDER_ROLE(), funder));
+        assertFalse(bonus.hasRole(bonus.FUNDER_ROLE(), ADMIN));
+        assertFalse(bonus.hasRole(bonus.FUNDER_ROLE(), treasury));
+        assertFalse(bonus.hasRole(bonus.PAUSER_ROLE(), funder));
+
+        uint256 position = _stake(ALICE, 10e18, 90);
+        vm.warp(start + 90 days);
+        vm.prank(ADMIN);
+        uint256 id = STAKE.createEpoch(block.timestamp);
+        STAKE.processEpoch(id, 100);
+        vm.prank(funder);
+        bonus.initializeEpoch(id);
+        bonus.processEpoch(id, 100);
+        uint256 target = bonus.targetFunding(id);
+        deal(TOKEN, funder, target);
+        vm.prank(funder);
+        IERC20(TOKEN).approve(address(bonus), target);
+        vm.prank(funder);
+        vm.expectRevert();
+        bonus.fundEpoch(id, target);
+        vm.prank(ADMIN);
+        bonus.unpauseFunding();
+        vm.prank(ADMIN);
+        vm.expectRevert();
+        bonus.fundEpoch(id, target);
+        vm.prank(treasury);
+        vm.expectRevert();
+        bonus.fundEpoch(id, target);
+        vm.prank(funder);
+        bonus.fundEpoch(id, target);
+        assertEq(IERC20(TOKEN).balanceOf(funder), 0);
+        assertEq(bonus.rewardReserve(), target);
+        vm.prank(ALICE);
+        bonus.claim(position, _ids(id));
+        assertEq(bonus.rewardReserve(), 0);
+    }
+
     function testActualBaseAndBonusGive15And28PercentAnnualizedTargets() public {
         uint256 a = _stake(ALICE, 10e18, 30);
         uint256 b = _stake(BOB, 20e18, 90);
